@@ -1,0 +1,54 @@
+@media (max-width: 1099px) {
+  .nav-links { gap: 1.2rem; }
+  .nav-status { display: none; }
+  .scene-body { max-width: 30rem; }
+  .card-grid { gap: 2.5rem 1.5rem; }
+  .hero-main { max-width: 20rem; }
+}
+
+@media (max-width: 899px) {
+  .nav-links { display: none; }
+  .nav-menu-btn { display: inline-flex; }
+  .nav-talk { display: none; }
+}
+
+@media (max-width: 767px) {
+  .mobile-menu { display: flex; }
+  .rail { display: none; }
+
+  /* Phones: sculpture in the upper part of the screen, copy at the bottom over a soft scrim. */
+  .scene { padding-top: 5rem; padding-bottom: 3rem; }
+  .scene-left, .scene-right { align-items: flex-end; }
+  .scene-left .scene-body, .scene-right .scene-body { margin: 0; max-width: none; width: 100%; align-self: flex-end; }
+  .scene-left::before, .scene-right::before {
+    content: ""; position: absolute; inset: 35% 0 0; z-index: 0; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 92%, transparent) 45%);
+  }
+
+  .hero { --ph: 56svh; padding-bottom: 1.2rem; }
+  .hero-name { top: 12svh; font-size: clamp(3.4rem, 21vw, 6.5rem); }
+  .hero-photo { left: calc(50% - var(--ph) * 0.5355); }
+  .hero-top { padding-top: 3.5rem; }
+  .hero-main { max-width: none; padding: 0 0 1.2rem; gap: 0.7rem; position: relative; }
+  .hero-main::before { content: ""; position: absolute; inset: -30% -2rem -1.5rem; z-index: -1; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 85%, transparent) 55%); }
+  .hero-tagline { font-size: 1.3rem; }
+  .hero-lede { display: none; }
+
+  .about-loop { opacity: 0.4; width: 90vw; right: -20vw; }
+  .display { font-size: clamp(2rem, 9vw, 2.8rem); }
+  .skill-group { grid-template-columns: 1fr; gap: 0.4rem; }
+  .skill-group li { font-size: 1.3rem; }
+  .marquee { padding: 2.5rem 0; }
+
+  .projects { border-radius: 0 0 32px 32px; }
+  .card-grid { grid-template-columns: 1fr; gap: 3rem; }
+  .card:nth-child(even) { transform: none; }
+
+  .timeline li { grid-template-columns: 1fr; gap: 0.3rem; }
+  .contact-body { padding-top: 6rem; }
+  .footer-row { flex-direction: column; gap: 0.8rem; }
+}
+
+@media (max-width: 380px) {
+  .hero-top span:last-child { display: none; }
+}
