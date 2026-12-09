@@ -12,7 +12,7 @@ const pad = (n) => String(n).padStart(2, "0");
  * Effects: Lenis smooth scroll · loader · hero intro · aurora mouse-parallax ·
  * hero column parallax · rotor words · marquee (speeds up on scroll) ·
  * line / fade-up / clip-up reveals · scroll-lit words · counters · accordion ·
- * 3D skills drum (pinned) · pinned project stage · hover-peek list · process line ·
+ * skill cards (3D flip-in, tilt, glow) · giant scrubbed words · section accent colours · pinned project stage · hover-peek list · process line ·
  * full-screen menu · header hide/show · scroll progress · copy-email.
  */
 export function initAnimations(root) {
@@ -89,7 +89,7 @@ export function initAnimations(root) {
     );
 
     /* ── Accordion (pure CSS height, JS toggles class) ───── */
-    $("[data-acc]").forEach((acc) => {
+    $("[data-acc-list]").forEach((acc) => {
       const rows = $(".acc__row", acc);
       const set = (row, open) => {
         row.classList.toggle("is-open", open);
@@ -117,6 +117,7 @@ export function initAnimations(root) {
         cur = i;
         items.forEach((e, k) => e.classList.toggle("is-active", k === i));
         ticks.forEach((e, k) => e.classList.toggle("is-active", k === i));
+        gsap.to(sec, { "--stage": ["#0b0a22", "#1c0a1b", "#06201f", "#201408"][i % 4], duration: 0.9, ease: "power2.out" });
         if (no) {
           no.textContent = pad(i + 1);
           if (!reduce) gsap.fromTo(no, { yPercent: 35, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.55, ease: "power3.out" });
@@ -148,6 +149,16 @@ export function initAnimations(root) {
         });
       });
     }
+
+    /* ── Section accent colour: the cursor, bars, bubble and the robot's rim light all follow it ── */
+    const rootEl = document.documentElement;
+    const setAcc = (c) => {
+      gsap.to(rootEl, { "--acc": c, duration: reduce ? 0 : 0.8, overwrite: "auto" });
+      window.dispatchEvent(new CustomEvent("accent", { detail: c }));
+    };
+    $("[data-acc]").forEach((sec) =>
+      ScrollTrigger.create({ trigger: sec, start: "top 55%", end: "bottom 55%", onToggle: (st) => st.isActive && setAcc(sec.dataset.acc) })
+    );
 
     /* ── Everything below is skipped for reduced motion ──── */
     const heroFade = $('[data-hero-in="fade"]');
@@ -266,34 +277,48 @@ export function initAnimations(root) {
         });
       });
 
-      /* Skills: pinned 3D drum */
-      $("[data-drum]").forEach((sec) => {
-        const inner = $(".drum__in", sec)[0];
-        const wheel = $("[data-wheel]", sec)[0];
-        const panels = $("[data-panel]", sec);
-        const navs = $("[data-drum-nav]", sec);
-        const n = panels.length;
-        if (n < 2) return;
-        const step = 360 / n;
-        const setActive = (i) => navs.forEach((e, k) => e.classList.toggle("is-active", k === i));
-        const place = () => {
-          const rad = panels[0].offsetHeight / 2 / Math.tan(Math.PI / n);
-          const origin = `50% 50% ${-rad}px`;
-          panels.forEach((p, i) => gsap.set(p, { rotationX: i * step, transformOrigin: origin }));
-          gsap.set(wheel, { transformOrigin: origin });
-        };
-        place();
-        on(window, "resize", place);
-        setActive(0);
-        gsap.to(wheel, {
-          rotationX: -(n - 1) * step, ease: "none",
-          scrollTrigger: {
-            trigger: sec, start: "top top", end: `+=${(n - 1) * 90}%`, pin: inner, scrub: 0.6,
-            snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, ease: "power2.inOut" },
-            onUpdate: (s) => setActive(Math.round(s.progress * (n - 1))),
-          },
+      /* Skills: cards fly in with a 3D flip, then tilt + glow under the cursor */
+      $("[data-sgroup]").forEach((g) => {
+        const cards = $("[data-scard]", g);
+        gsap.set(cards, { autoAlpha: 0, y: 80, rotationX: -40, scale: 0.82, transformPerspective: 900, transformOrigin: "50% 100%" });
+        ScrollTrigger.create({
+          trigger: g, start: "top 82%", once: true,
+          onEnter: () => gsap.to(cards, { autoAlpha: 1, y: 0, rotationX: 0, scale: 1, duration: 1.1, ease: "back.out(1.4)", stagger: { each: 0.08, from: "start" } }),
         });
       });
+      if (fine) {
+        $("[data-scard]").forEach((c) => {
+          const rx = gsap.quickTo(c, "rotationX", { duration: 0.45, ease: "power3.out" });
+          const ry = gsap.quickTo(c, "rotationY", { duration: 0.45, ease: "power3.out" });
+          const logo = c.querySelector(".scard__logo");
+          on(c, "pointermove", (e) => {
+            const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+            ry((px - 0.5) * 24); rx(-(py - 0.5) * 24);
+            c.style.setProperty("--mx", px * 100 + "%"); c.style.setProperty("--my", py * 100 + "%");
+          });
+          on(c, "pointerenter", () => gsap.fromTo(logo, { rotate: -16, scale: 0.8 }, { rotate: 0, scale: 1.08, duration: 0.8, ease: "elastic.out(1,.45)", overwrite: true }));
+          on(c, "pointerleave", () => { rx(0); ry(0); gsap.to(logo, { scale: 1, duration: 0.4 }); });
+        });
+      }
+
+      /* Giant outlined words slide sideways while you scroll past */
+      $("[data-xscrub]").forEach((el) => {
+        const dir = Number(el.dataset.xscrub) || 1;
+        gsap.fromTo(el, { xPercent: dir > 0 ? 0 : -34 }, {
+          xPercent: dir > 0 ? -34 : 0, ease: "none",
+          scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: true },
+        });
+      });
+
+      /* Image parallax */
+      $("[data-parallax]").forEach((img) =>
+        gsap.fromTo(img, { yPercent: -6 }, { yPercent: 6, ease: "none", scrollTrigger: { trigger: img.parentElement, start: "top bottom", end: "bottom top", scrub: true } })
+      );
+
+      /* Headings: a coloured underline sweeps in under every h2 */
+      $(".h2").forEach((h) =>
+        ScrollTrigger.create({ trigger: h, start: "top 85%", once: true, onEnter: () => h.classList.add("is-in") })
+      );
     }
 
     /* ── Loader → hero intro ─────────────────────────────── */
@@ -303,6 +328,8 @@ export function initAnimations(root) {
       gsap.set(headerParts, { autoAlpha: 0 });
     }
     const intro = () => {
+      window.__kkIntro = true; // tells the 3D robot he can drop in
+      window.dispatchEvent(new Event("kk-intro"));
       if (reduce) return;
       gsap.timeline({ defaults: { ease: "power3.out" } })
         .to(heroLines, { yPercent: 0, duration: 1.2, ease: "power4.out", stagger: 0.1 }, 0)
